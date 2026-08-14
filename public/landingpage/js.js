@@ -1,5 +1,9 @@
 import * as THREE from "https://esm.sh/three";
 import { Pane } from "https://esm.sh/tweakpane@4.0.4";
+import gsap from "https://esm.sh/gsap@3.12.2";
+import { TextPlugin } from "https://esm.sh/gsap@3.12.2/TextPlugin.js";
+
+gsap.registerPlugin(TextPlugin);
 
 const preloaderStyle = document.createElement("style");
 preloaderStyle.textContent = `
