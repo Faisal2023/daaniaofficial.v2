@@ -13,9 +13,11 @@ export const links: LinksFunction = () => [
 export default function Homepage() {
   return (
     <>
+      {/* MidJourney Prompt: Extreme footage of icy Cthulhu horror thing rising out of the shattering ice sinkhole. VHS dystopian documentary footage. Eerie retro science fiction. Dark future photography mixed with 3D Zdzislaw Beksinski. Weird downward angle, vertigo, madness, haunted, demonic. Static, glitches, digital noise. Vibrant colors. --ar 3:2 --raw --profile 71kfooe --stylize 350 */}
       <main className="image-slider" role="region" aria-label="Image carousel" data-image-slider-init>
         <canvas className="webgl-canvas" data-webgl-canvas aria-hidden="true"></canvas>
 
+        {/* Fixed corner and center text */}
         <aside className="corner-text corner-text-top-left" aria-hidden="true">
           <div>ANCIENT</div>
           <div>ONES</div>
@@ -31,7 +33,6 @@ export default function Homepage() {
         <aside className="corner-text corner-text-bottom-left" aria-hidden="true">
           <div>TENTACLES</div>
           <div>EMERGE</div>
-
           <div>FROM</div>
           <div>DEPTHS</div>
         </aside>
