@@ -97,7 +97,7 @@ export default function Homepage() {
           </div>
         </div>
       </main>
-      <script type="module" src="/landingpage/js.js"></script>
+      <script type="module" src="/landingpage/landing.js"></script>
     </>
   );
 }

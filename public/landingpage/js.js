@@ -1,113 +1,153 @@
-import * as THREE from "https://esm.sh/three";
-import { Pane } from "https://esm.sh/tweakpane@4.0.4";
-import gsap from "https://esm.sh/gsap@3.12.2";
-import { TextPlugin } from "https://esm.sh/gsap@3.12.2/TextPlugin.js";
-
-gsap.registerPlugin(TextPlugin);
-
-const preloaderStyle = document.createElement("style");
-preloaderStyle.textContent = `
-.image-slider, [data-image-slider-init] {
-  opacity: 0;
-  transition: opacity 1.5s ease-in;
-  pointer-events: none;
-}
-
-.image-slider.loaded, [data-image-slider-init].loaded {
-  opacity: 1;
-  pointer-events: auto;
-}
-`;
-document.head.appendChild(preloaderStyle);
-
-function easeInOutSine(t) {
-  return -(Math.cos(Math.PI * t) - 1) / 2;
-}
-
-function easeInOutCubic(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-function smoothstep(edge0, edge1, x) {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
-
-function hexToRgb(hex) {
-  if (hex.startsWith("#")) {
-    return [
-      Number.parseInt(hex.slice(1, 3), 16),
-      Number.parseInt(hex.slice(3, 5), 16),
-      Number.parseInt(hex.slice(5, 7), 16)
-    ];
+// Dynamically load required libraries
+async function loadDependencies() {
+  // Load THREE.js
+  if (!window.THREE) {
+    const threeModule = await import("https://esm.sh/three@r128");
+    window.THREE = threeModule.default || threeModule;
   }
-  const match = hex.match(/\d+/g);
-  return match
-    ? [
-        Number.parseInt(match[0]),
-        Number.parseInt(match[1]),
-        Number.parseInt(match[2])
-      ]
-    : [255, 255, 255];
+  
+  // Load GSAP
+  if (!window.gsap) {
+    const gsapModule = await import("https://esm.sh/gsap@3.12.2");
+    window.gsap = gsapModule.default || gsapModule;
+  }
+  
+  // Load TextPlugin
+  if (!window.TextPlugin) {
+    const textPluginModule = await import("https://esm.sh/gsap@3.12.2/TextPlugin.js");
+    window.TextPlugin = textPluginModule.default || textPluginModule;
+    window.gsap.registerPlugin(window.TextPlugin);
+  }
+  
+  // Load Tweakpane
+  if (!window.Pane) {
+    const paneModule = await import("https://esm.sh/tweakpane@4.0.4");
+    window.Pane = paneModule.Pane || paneModule.default;
+  }
 }
 
-function interpolateColor(color1, color2, t, opacity = 1) {
-  const rgb1 = hexToRgb(color1);
-  const rgb2 = hexToRgb(color2);
-  const r = Math.round(rgb1[0] + (rgb2[0] - rgb1[0]) * t);
-  const g = Math.round(rgb1[1] + (rgb2[1] - rgb1[1]) * t);
-  const b = Math.round(rgb1[2] + (rgb2[2] - rgb1[2]) * t);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-}
+// Initialize with loading dependencies
+loadDependencies().then(() => {
+  initializeApp();
+}).catch((error) => {
+  console.error("Failed to load dependencies:", error);
+  // Fallback - show at least the HTML
+  document.body.style.backgroundColor = "black";
+  const slider = document.querySelector("[data-image-slider-init]");
+  if (slider) {
+    slider.style.opacity = "1";
+    slider.style.backgroundColor = "black";
+  }
+});
 
-class SliderLoadingManager {
-  constructor() {
-    this.overlay = null;
-    this.canvas = null;
-    this.ctx = null;
-    this.animationId = null;
-    this.startTime = null;
-    this.duration = 3000; // 3 seconds
-    this.createLoadingScreen();
+async function initializeApp() {
+  const THREE = window.THREE;
+  const gsap = window.gsap;
+  const Pane = window.Pane;
+
+  const preloaderStyle = document.createElement("style");
+  preloaderStyle.textContent = `
+  .image-slider, [data-image-slider-init] {
+    opacity: 0;
+    transition: opacity 1.5s ease-in;
+    pointer-events: none;
   }
 
-  createLoadingScreen() {
-    this.overlay = document.createElement("div");
-    this.overlay.style.cssText = `
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: #000000;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      z-index: 10000;
-    `;
+  .image-slider.loaded, [data-image-slider-init].loaded {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  `;
+  document.head.appendChild(preloaderStyle);
 
-    // Create canvas for Line Pulse Wave animation
-    this.canvas = document.createElement("canvas");
-    this.canvas.width = 300;
-    this.canvas.height = 300;
-
-    this.ctx = this.canvas.getContext("2d");
-    this.overlay.appendChild(this.canvas);
-    document.body.appendChild(this.overlay);
-
-    // Start the Line Pulse Wave animation
-    this.startAnimation();
+  function easeInOutSine(t) {
+    return -(Math.cos(Math.PI * t) - 1) / 2;
   }
 
-  startAnimation() {
-    const centerX = this.canvas.width / 2;
-    const centerY = this.canvas.height / 2;
-    let time = 0;
-    let lastTime = 0;
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
 
-    const dotRings = [
-      { radius: 20, count: 8 },
-      { radius: 35, count: 12 },
+  function smoothstep(edge0, edge1, x) {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  }
+
+  function hexToRgb(hex) {
+    if (hex.startsWith("#")) {
+      return [
+        Number.parseInt(hex.slice(1, 3), 16),
+        Number.parseInt(hex.slice(3, 5), 16),
+        Number.parseInt(hex.slice(5, 7), 16)
+      ];
+    }
+    const match = hex.match(/\d+/g);
+    return match
+      ? [
+          Number.parseInt(match[0]),
+          Number.parseInt(match[1]),
+          Number.parseInt(match[2])
+        ]
+      : [255, 255, 255];
+  }
+
+  function interpolateColor(color1, color2, t, opacity = 1) {
+    const rgb1 = hexToRgb(color1);
+    const rgb2 = hexToRgb(color2);
+    const r = Math.round(rgb1[0] + (rgb2[0] - rgb1[0]) * t);
+    const g = Math.round(rgb1[1] + (rgb2[1] - rgb1[1]) * t);
+    const b = Math.round(rgb1[2] + (rgb2[2] - rgb1[2]) * t);
+    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+  }
+
+  class SliderLoadingManager {
+    constructor() {
+      this.overlay = null;
+      this.canvas = null;
+      this.ctx = null;
+      this.animationId = null;
+      this.startTime = null;
+      this.duration = 3000; // 3 seconds
+      this.createLoadingScreen();
+    }
+
+    createLoadingScreen() {
+      this.overlay = document.createElement("div");
+      this.overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #000000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 10000;
+      `;
+
+      // Create canvas for Line Pulse Wave animation
+      this.canvas = document.createElement("canvas");
+      this.canvas.width = 300;
+      this.canvas.height = 300;
+
+      this.ctx = this.canvas.getContext("2d");
+      this.overlay.appendChild(this.canvas);
+      document.body.appendChild(this.overlay);
+
+      // Start the Line Pulse Wave animation
+      this.startAnimation();
+    }
+
+    startAnimation() {
+      const centerX = this.canvas.width / 2;
+      const centerY = this.canvas.height / 2;
+      let time = 0;
+      let lastTime = 0;
+
+      const dotRings = [
+        { radius: 20, count: 8 },
+        { radius: 35, count: 12 },
       { radius: 50, count: 16 },
       { radius: 65, count: 20 },
       { radius: 80, count: 24 }
@@ -2436,8 +2476,21 @@ function initSliderAfterPreloader() {
   }, 100);
 }
 
-// Initialize with preloader
-document.addEventListener("DOMContentLoaded", function () {
-  // Start with preloader instead of directly initializing slider
-  const loadingManager = new SliderLoadingManager();
+  // Start initialization when DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      const loadingManager = new SliderLoadingManager();
+    });
+  } else {
+    const loadingManager = new SliderLoadingManager();
+  }
+}
+
+// Fallback: Show black page if script fails
+window.addEventListener('error', (event) => {
+  console.error('Error in landing page:', event.error);
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('Unhandled rejection:', event.reason);
 });
