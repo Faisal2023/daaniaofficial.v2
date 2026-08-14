@@ -1,4 +1,4 @@
-import {Await, Link} from 'react-router';
+import {Await, Link, useLocation} from 'react-router';
 import {Suspense, useId} from 'react';
 import type {
   CartApiQueryFragment,
@@ -32,6 +32,13 @@ export function PageLayout({
   isLoggedIn,
   publicStoreDomain,
 }: PageLayoutProps) {
+  const location = useLocation();
+  const isHomepage = location.pathname === '/';
+
+  if (isHomepage) {
+    return <Aside.Provider>{children}</Aside.Provider>;
+  }
+
   return (
     <Aside.Provider>
       <CartAside cart={cart} />

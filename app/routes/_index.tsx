@@ -1,171 +1,102 @@
-import {
-  Await,
-  useLoaderData,
-  Link,
-} from 'react-router';
+import type {LinksFunction} from 'react-router';
 import type {Route} from './+types/_index';
-import {Suspense} from 'react';
-import {Image} from '@shopify/hydrogen';
-import type {
-  FeaturedCollectionFragment,
-  RecommendedProductsQuery,
-} from 'storefrontapi.generated';
-import {ProductItem} from '~/components/ProductItem';
+import landingPageStyles from '~/styles/landingpage.css?url';
 
 export const meta: Route.MetaFunction = () => {
-  return [{title: 'Hydrogen | Home'}];
+  return [{title: 'Home'}];
 };
 
-export async function loader(args: Route.LoaderArgs) {
-  // Start fetching non-critical data without blocking time to first byte
-  const deferredData = loadDeferredData(args);
-
-  // Await the critical data required to render initial state of the page
-  const criticalData = await loadCriticalData(args);
-
-  return {...deferredData, ...criticalData};
-}
-
-/**
- * Load data necessary for rendering content above the fold. This is the critical data
- * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
- */
-async function loadCriticalData({context}: Route.LoaderArgs) {
-  const [{collections}] = await Promise.all([
-    context.storefront.query(FEATURED_COLLECTION_QUERY),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
-
-  return {
-    featuredCollection: collections.nodes[0],
-  };
-}
-
-/**
- * Load data for rendering content below the fold. This data is deferred and will be
- * fetched after the initial page load. If it's unavailable, the page should still 200.
- * Make sure to not throw any errors here, as it will cause the page to 500.
- */
-function loadDeferredData({context}: Route.LoaderArgs) {
-  const recommendedProducts = context.storefront
-    .query(RECOMMENDED_PRODUCTS_QUERY)
-    .catch((error: Error) => {
-      // Log query errors, but don't throw them so the page can still render
-      console.error(error);
-      return null;
-    });
-
-  return {
-    recommendedProducts,
-  };
-}
+export const links: LinksFunction = () => [
+  {rel: 'stylesheet', href: landingPageStyles},
+];
 
 export default function Homepage() {
-  const data = useLoaderData<typeof loader>();
   return (
-    <div className="home">
-      <FeaturedCollection collection={data.featuredCollection} />
-      <RecommendedProducts products={data.recommendedProducts} />
-    </div>
-  );
-}
+    <>
+      <main className="image-slider" role="region" aria-label="Image carousel" data-image-slider-init>
+        <canvas className="webgl-canvas" data-webgl-canvas aria-hidden="true"></canvas>
 
-function FeaturedCollection({
-  collection,
-}: {
-  collection: FeaturedCollectionFragment;
-}) {
-  if (!collection) return null;
-  const image = collection?.image;
-  return (
-    <Link
-      className="featured-collection"
-      to={`/collections/${collection.handle}`}
-    >
-      {image && (
-        <div className="featured-collection-image">
-          <Image data={image} sizes="100vw" />
+        <aside className="corner-text corner-text-top-left" aria-hidden="true">
+          <div>ANCIENT</div>
+          <div>ONES</div>
+          <div>COSMIC</div>
+          <div>HORROR</div>
+        </aside>
+
+        <aside className="corner-text corner-text-top-right" aria-hidden="true">
+          <div>MADNESS</div>
+          <div>RISES</div>
+        </aside>
+
+        <aside className="corner-text corner-text-bottom-left" aria-hidden="true">
+          <div>TENTACLES</div>
+          <div>EMERGE</div>
+
+          <div>FROM</div>
+          <div>DEPTHS</div>
+        </aside>
+
+        <aside className="corner-text corner-text-bottom-right" aria-hidden="true">
+          <div>ELDRITCH</div>
+          <div>AWAKENS</div>
+        </aside>
+
+        <nav className="corner-text corner-text-shortcuts" aria-label="Keyboard shortcuts">
+          <p>H - TOGGLE SETTINGS</p>
+          <p>1 - DATAMOSH</p>
+          <p>2 - PIXEL SORT</p>
+          <p>3 - DIGITAL STATIC</p>
+          <p>4 - STATIC SWEEP</p>
+          <p>5 - GLITCH WIPE</p>
+          <p>6 - ANALOG DECAY</p>
+          <p>P - CYCLE PRESETS</p>
+          <p>+/- INTENSITY</p>
+          <p>[ ] SPEED</p>
+          <p>R - RESET</p>
+        </nav>
+
+        <aside className="corner-text corner-text-center" aria-hidden="true">
+          <div>R'LYEH</div>
+          <div></div>
+          <div>FHTAGN</div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div>CTHULHU</div>
+          <div></div>
+          <div>THE</div>
+          <div>SLEEPER</div>
+          <div>STIRS</div>
+        </aside>
+
+        <section className="featured-image" data-featured-image>
+          <div className="featured-image-wrapper" data-featured-wrapper>
+            <img src="https://assets.codepen.io/7558/horror-01.jpg" alt="Awakening Abyss - Eldritch horror scene with cosmic entity emerging from dark abyss" />
+          </div>
+        </section>
+
+        <header className="slide-text" data-slide-text>
+          <div className="slide-number" data-slide-number>
+            <span>∅1</span>
+          </div>
+          <div className="slide-title" data-slide-title>
+            <h1>Awakening Abyss</h1>
+          </div>
+          <div className="slide-description" data-slide-description>
+            <p>Eldritch Emergence</p>
+          </div>
+        </header>
+
+        <div className="slide-paragraph" data-slide-paragraph>
+          <div className="slide-paragraph-line" data-paragraph-line-1>
+            <span>Archived VHS documentary footage captures the moment</span>
+          </div>
+          <div className="slide-paragraph-line" data-paragraph-line-2>
+            <span>an ancient cosmic entity ruptures frozen silence.</span>
+          </div>
         </div>
-      )}
-      <h1>{collection.title}</h1>
-    </Link>
+      </main>
+      <script type="module" src="/landingpage/js.js"></script>
+    </>
   );
 }
-
-function RecommendedProducts({
-  products,
-}: {
-  products: Promise<RecommendedProductsQuery | null>;
-}) {
-  return (
-    <div className="recommended-products">
-      <h2>Recommended Products</h2>
-      <Suspense fallback={<div>Loading...</div>}>
-        <Await resolve={products}>
-          {(response) => (
-            <div className="recommended-products-grid">
-              {response
-                ? response.products.nodes.map((product) => (
-                    <ProductItem key={product.id} product={product} />
-                  ))
-                : null}
-            </div>
-          )}
-        </Await>
-      </Suspense>
-      <br />
-    </div>
-  );
-}
-
-const FEATURED_COLLECTION_QUERY = `#graphql
-  fragment FeaturedCollection on Collection {
-    id
-    title
-    image {
-      id
-      url
-      altText
-      width
-      height
-    }
-    handle
-  }
-  query FeaturedCollection($country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-    collections(first: 1, sortKey: UPDATED_AT, reverse: true) {
-      nodes {
-        ...FeaturedCollection
-      }
-    }
-  }
-` as const;
-
-const RECOMMENDED_PRODUCTS_QUERY = `#graphql
-  fragment RecommendedProduct on Product {
-    id
-    title
-    handle
-    priceRange {
-      minVariantPrice {
-        amount
-        currencyCode
-      }
-    }
-    featuredImage {
-      id
-      url
-      altText
-      width
-      height
-    }
-  }
-  query RecommendedProducts ($country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-    products(first: 4, sortKey: UPDATED_AT, reverse: true) {
-      nodes {
-        ...RecommendedProduct
-      }
-    }
-  }
-` as const;
